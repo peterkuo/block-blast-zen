@@ -1,0 +1,3373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f2ea">
+  <meta name="description" content="Block Puzzle — calm, zero-ad 8×8 and 10×10 tray-of-three block placement puzzle with combo streaks. Works offline on phones, tablets and desktops.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Block Puzzle">
+  <meta property="og:description" content="Calm, zero-ad 8×8 and 10×10 block placement puzzle with combo streaks and offline single-file support.">
+  <title>Block Puzzle</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f2ea;
+  --surface: #fbf9f4;
+  --board-frame: #e6dfd2;
+  --cell-empty: #efeae0;
+  --cell-empty-edge: #e2dacb;
+  --ink: #2c2a25;
+  --muted: #686257;
+  --accent: #3d6352;
+  --accent-ink: #ffffff;
+  --line: #ddd6c7;
+  --btn-bg: #eae4d8;
+  --btn-hover: #e0d9ca;
+  --warn-bg: #f1e3d8;
+  --warn-ink: #7a3e2e;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --gap: 3px;
+  --tile-sage: #58826b;
+  --tile-ochre: #c68b3e;
+  --tile-terra: #b86552;
+  --tile-slate: #4f738a;
+  --tile-walnut: #8d6847;
+  --tile-moss: #7a8d56;
+  --ghost-valid: rgba(61, 99, 82, 0.28);
+  --ghost-invalid: rgba(184, 101, 82, 0.28);
+  --clear-glow: #c68b3e;
+  --shadow: 0 2px 10px rgba(44, 42, 37, 0.06);
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] {
+  --bg: #1e1d1a;
+  --surface: #282622;
+  --board-frame: #322f29;
+  --cell-empty: #24221e;
+  --cell-empty-edge: #38342e;
+  --ink: #f0ece3;
+  --muted: #a69f92;
+  --accent: #689982;
+  --accent-ink: #121815;
+  --line: #3d3932;
+  --btn-bg: #35322c;
+  --btn-hover: #423e36;
+  --warn-bg: #462f28;
+  --warn-ink: #f2bba9;
+  --tile-sage: #67967d;
+  --tile-ochre: #d1994e;
+  --tile-terra: #c97461;
+  --tile-slate: #628ba5;
+  --tile-walnut: #a47c58;
+  --tile-moss: #8fa368;
+  --ghost-valid: rgba(104, 153, 130, 0.36);
+  --ghost-invalid: rgba(201, 116, 97, 0.36);
+  --clear-glow: #e0ad63;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.26);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(20px, 3.5svh, 48px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 14px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(12px, env(safe-area-inset-right, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+main {
+  width: min(100%, 56rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6vh, 18px);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.title-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.title-group strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-inline {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  user-select: text;
+}
+
+#version {
+  color: var(--ink);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.byline {
+  color: var(--muted);
+  font-size: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn-bg);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, transform 0.1s ease, filter 0.14s ease;
+}
+
+button:hover:not(:disabled), #offline:hover { background: var(--btn-hover); }
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.8vh, 16px);
+  width: 100%;
+  min-width: 0;
+}
+
+.board-col {
+  width: min(100%, 420px, calc(100dvh - 320px));
+  min-width: min(100%, 260px);
+  flex-shrink: 0;
+}
+
+.board-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 7px;
+  border-radius: 18px;
+  background: var(--board-frame);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+#board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(var(--n, 8), 1fr);
+  grid-template-rows: repeat(var(--n, 8), 1fr);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell {
+  border-radius: clamp(4px, 1vmin, 7px);
+  background: var(--cell-empty);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.04);
+  transition: background-color 0.1s ease, transform 0.14s ease, box-shadow 0.12s ease;
+  position: relative;
+  cursor: pointer;
+}
+
+.cell.filled {
+  background: var(--tile-color, var(--tile-sage));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+}
+
+.cell.ghost-valid {
+  background: var(--ghost-valid);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cell.ghost-invalid {
+  background: var(--ghost-invalid);
+  box-shadow: inset 0 0 0 1.5px var(--tile-terra);
+}
+
+.cell.will-clear {
+  box-shadow:
+    inset 0 0 0 2.5px var(--clear-glow),
+    inset 0 2px 0 rgba(255, 255, 255, 0.38);
+  filter: brightness(1.1);
+}
+
+.cell.cursor-anchor {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.cell.just-placed {
+  animation: tile-snap 0.18s ease-out;
+}
+
+.cell.clearing {
+  animation: tile-clear 0.28s ease-in forwards;
+}
+
+@keyframes tile-snap {
+  0% { transform: scale(0.84); }
+  70% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tile-clear {
+  0% { transform: scale(1); opacity: 1; filter: brightness(1.3); }
+  55% { transform: scale(1.06); opacity: 0.7; }
+  100% { transform: scale(0.5); opacity: 0; }
+}
+
+.panel-col {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.score-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.stat output {
+  font-size: clamp(1.15rem, 3.2vmin, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.combo-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.combo-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.combo-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background-color 0.16s ease;
+}
+
+.combo-dots i.on {
+  background: var(--tile-ochre);
+}
+
+.status-banner {
+  min-height: 1.4rem;
+  line-height: 1.4rem;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tray {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  min-height: 100px;
+}
+
+.tray-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 82px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--cell-empty);
+  border: 2px solid transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+
+.tray-slot.selected {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 3px 10px rgba(61, 99, 82, 0.16);
+}
+
+.tray-slot.unplaceable {
+  opacity: 0.48;
+}
+
+.tray-slot.dragging-source {
+  opacity: 0.25;
+}
+
+.tray-slot.used {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.piece-grid {
+  display: grid;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.piece-cell {
+  width: var(--p-size, 15px);
+  height: var(--p-size, 15px);
+  border-radius: 3px;
+  background: transparent;
+}
+
+.piece-cell.solid {
+  background: var(--tile-color, var(--tile-sage));
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.18);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.action-btn svg {
+  flex: 0 0 auto;
+}
+
+.new-btn.confirming {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  box-shadow: inset 0 0 0 1.5px var(--warn-ink);
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.07);
+}
+
+/* Inline Game Over Card */
+.over-card[hidden] { display: none; }
+.over-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: rgba(245, 242, 234, 0.92);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+:root[data-theme="dark"] .over-card {
+  background: rgba(30, 29, 26, 0.92);
+}
+
+.over-card h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.over-badge[hidden] { display: none; }
+.over-badge {
+  margin: -4px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tile-ochre);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.over-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px 24px;
+  margin: 0;
+  width: min(100%, 240px);
+}
+
+.over-stats dt {
+  font-size: 0.76rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.over-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.over-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Floating Drag Layer */
+.drag-layer[hidden] { display: none; }
+.drag-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 10px 18px rgba(44, 42, 37, 0.25));
+}
+
+/* Desktop 2-column balanced Zen stage */
+@media (min-width: 860px) and (min-height: 580px) {
+  body { align-items: center; }
+  .stage {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    gap: 28px;
+  }
+  .board-col {
+    width: min(520px, calc(100dvh - 150px), 56vw);
+  }
+  .panel-col {
+    width: 280px;
+    justify-content: space-between;
+  }
+  .tray {
+    flex: 1;
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, 1fr);
+    min-height: 0;
+  }
+  .tray-slot {
+    min-height: 88px;
+  }
+  .actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Compact mobile landscape */
+@media (max-height: 500px) and (orientation: landscape) {
+  .stage {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .board-col {
+    width: min(290px, calc(100dvh - 96px));
+  }
+  .panel-col {
+    width: min(380px, 50vw);
+  }
+  .tray {
+    min-height: 80px;
+  }
+  .tray-slot {
+    min-height: 64px;
+  }
+}
+
+/* Small portrait phones (390x844 etc.) */
+@media (max-width: 480px) {
+  .board-col {
+    width: min(100%, calc(100dvh - 300px), 366px);
+  }
+  .panel-col {
+    width: 100%;
+  }
+  .action-btn {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    min-height: 50px;
+    font-size: 0.76rem;
+    line-height: 1.15;
+  }
+}
+
+/* Help Dialog */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+}
+dialog::backdrop { background: rgba(34, 32, 28, 0.44); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.25rem; }
+#close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.35rem;
+}
+
+.settings-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cell-empty);
+  margin-bottom: 14px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.setting-row > label, .setting-row > span {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: 60%;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.seg-group {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.seg-btn {
+  min-width: 62px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.toggle-btn {
+  min-width: 78px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+dialog h3 { margin: 14px 0 4px; font-size: 1rem; }
+dialog p { margin: 4px 0 10px; font-size: 0.93rem; line-height: 1.55; }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--btn-bg);
+  overflow-wrap: anywhere;
+}
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center; font: inherit; color: inherit;
+  background: var(--btn-bg); text-decoration: none; padding: 8px 12px; border-radius: 12px;
+  min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer { border-top: 1px solid var(--line); margin-top: 1.4rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* R098 Top-Layer Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast:popover-open:has(#toastUndo:not([hidden])), #toast.show:has(#toastUndo:not([hidden])) { pointer-events: auto; }
+#toastUndo[hidden] { display: none; }
+#toastUndo {
+  min-height: 32px;
+  min-width: 48px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <strong id="appTitle">Block Puzzle</strong>
+        <span class="meta-inline" dir="ltr"><small id="version"></small> <small class="byline">by TaiOne</small></span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="stage">
+      <div class="board-col">
+        <div class="board-shell" id="boardShell">
+          <div id="board" role="grid" aria-label="Puzzle board"></div>
+          <div id="overCard" class="over-card" role="region" aria-labelledby="overTitle" hidden>
+            <h2 id="overTitle" data-text="gameOver">No more moves</h2>
+            <p id="overBadge" class="over-badge" data-text="newBest" hidden>New best</p>
+            <dl class="over-stats">
+              <div><dt data-text="score">Score</dt><dd id="overScore">0</dd></div>
+              <div><dt data-text="best">Best</dt><dd id="overBest">0</dd></div>
+              <div><dt data-text="lines">Lines</dt><dd id="overLines">0</dd></div>
+              <div><dt data-text="maxCombo">Max combo</dt><dd id="overCombo">×1</dd></div>
+            </dl>
+            <div class="over-actions">
+              <button id="overShare" type="button" data-text="shareResult">Share result</button>
+              <button id="playAgain" type="button" class="primary-btn" data-text="playAgain">Play again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel-col">
+        <section class="score-card" aria-label="Score">
+          <div class="stat">
+            <span class="stat-label" data-text="score">Score</span>
+            <output id="scoreVal" dir="ltr">0</output>
+          </div>
+          <div class="stat">
+            <span class="stat-label" data-text="best">Best</span>
+            <output id="bestVal" dir="ltr">0</output>
+          </div>
+          <div class="stat combo-stat">
+            <span class="stat-label" data-text="combo">Combo</span>
+            <div class="combo-readout" dir="ltr">
+              <output id="comboVal">—</output>
+              <span id="comboDots" class="combo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+          </div>
+        </section>
+
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <section id="tray" class="tray" aria-label="Block tray">
+          <button id="slot0" type="button" class="tray-slot" data-slot="0" aria-label="Piece 1"></button>
+          <button id="slot1" type="button" class="tray-slot" data-slot="1" aria-label="Piece 2"></button>
+          <button id="slot2" type="button" class="tray-slot" data-slot="2" aria-label="Piece 3"></button>
+        </section>
+
+        <nav class="actions" aria-label="Controls">
+          <button id="undoBtn" type="button" class="action-btn" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            <span data-text="undo">Undo</span>
+          </button>
+          <button id="sizeBtn" type="button" class="action-btn" dir="ltr">8×8</button>
+          <button id="shareBtn" type="button" class="action-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            <span data-text="share">Share</span>
+          </button>
+          <button id="newBtn" type="button" class="action-btn new-btn" data-text="newGame">New</button>
+        </nav>
+      </aside>
+    </div>
+  </main>
+
+  <div id="dragLayer" class="drag-layer" aria-hidden="true" hidden></div>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="settings-box" aria-label="Preferences">
+      <div class="setting-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <div class="setting-row">
+        <span data-text="boardSize">Board size</span>
+        <div class="seg-group">
+          <button id="sizeOpt8" type="button" class="seg-btn" dir="ltr">8×8</button>
+          <button id="sizeOpt10" type="button" class="seg-btn" dir="ltr">10×10</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span data-text="sound">Sound</span>
+        <button id="soundToggle" type="button" class="toggle-btn" aria-pressed="true"></button>
+      </div>
+      <div class="setting-row">
+        <span data-text="theme">Appearance</span>
+        <button id="themeToggle" type="button" class="toggle-btn" aria-pressed="false"></button>
+      </div>
+      <div class="setting-row">
+        <span data-text="clearPreview">Line preview</span>
+        <button id="previewToggle" type="button" class="toggle-btn" aria-pressed="true"></button>
+      </div>
+    </section>
+
+    <h3 data-text="howTitle">How to play</h3>
+    <p data-text="howPlace"></p>
+    <p data-text="howClear"></p>
+    <p data-text="howCombo"></p>
+    <p data-text="howKeys"></p>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=block-blast-zen&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="otherApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">More apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" data-text="undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Block Puzzle",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "otherApps": "More apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "score": "Score",
+    "best": "Best",
+    "combo": "Combo",
+    "lines": "Lines",
+    "maxCombo": "Max combo",
+    "undo": "Undo",
+    "share": "Share",
+    "shareResult": "Share result",
+    "newGame": "New",
+    "confirmNew": "Confirm?",
+    "gameOver": "No more moves",
+    "newBest": "New best",
+    "playAgain": "Play again",
+    "boardSize": "Board size",
+    "sound": "Sound",
+    "theme": "Appearance",
+    "clearPreview": "Line preview",
+    "on": "On",
+    "off": "Off",
+    "light": "Light",
+    "dark": "Dark",
+    "howTitle": "How to play",
+    "howPlace": "Drag or tap a piece from the tray to place it on the board. All three pieces refill once placed.",
+    "howClear": "Fill any complete row or column to clear it. Clearing multiple lines at once awards extra points.",
+    "howCombo": "Clear lines within 3 moves of the last clear to grow your combo multiplier. Clearing the entire board adds a +300 bonus.",
+    "howKeys": "Keyboard: 1–3 pick a piece, Arrow keys move the cursor, Enter/Space places, Z undoes, ? opens Help.",
+    "copied": "Copied to clipboard",
+    "shareFailed": "Could not copy result",
+    "newStarted": "Started a new game",
+    "undone": "Move undone",
+    "allClear": "All clear! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Switched to {size}",
+    "pieceLabel": "Piece {n}",
+    "errorNotice": "Something went wrong. Tap Undo or start a new game."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "方塊消除拼圖",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "otherApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "score": "分數",
+    "best": "最高",
+    "combo": "連擊",
+    "lines": "消行",
+    "maxCombo": "最高連擊",
+    "undo": "復原",
+    "share": "分享",
+    "shareResult": "分享戰績",
+    "newGame": "新局",
+    "confirmNew": "再按一次",
+    "gameOver": "無法再置放",
+    "newBest": "新紀錄",
+    "playAgain": "再玩一局",
+    "boardSize": "棋盤尺寸",
+    "sound": "音效",
+    "theme": "外觀",
+    "clearPreview": "消行預覽",
+    "on": "開啟",
+    "off": "關閉",
+    "light": "淺色",
+    "dark": "深色",
+    "howTitle": "玩法說明",
+    "howPlace": "拖曳或點選下方三塊之一放上棋盤；三塊都放完後會補充新的一組。",
+    "howClear": "排滿整橫列或整直行即可消除，同時消除多行可獲得額外加分。",
+    "howCombo": "3 步內連續消行即可累積連擊倍率；清空整個棋盤額外 +300 分。",
+    "howKeys": "鍵盤：1–3 選方塊、方向鍵移動游標、Enter／空白鍵置放、Z 復原、? 開啟說明。",
+    "copied": "已複製戰績",
+    "shareFailed": "無法複製戰績",
+    "newStarted": "已開新局",
+    "undone": "已復原上一步",
+    "allClear": "全清！+{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "已切換至 {size}",
+    "pieceLabel": "方塊 {n}",
+    "errorNotice": "發生未預期錯誤，可按復原或開新局。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "方块消除拼图",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "otherApps": "查看 TaiOne 的其他应用 ↗",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "score": "得分",
+    "best": "最高",
+    "combo": "连击",
+    "lines": "消行",
+    "maxCombo": "最高连击",
+    "undo": "撤销",
+    "share": "分享",
+    "shareResult": "分享战绩",
+    "newGame": "新局",
+    "confirmNew": "再按一次",
+    "gameOver": "无处可放",
+    "newBest": "新纪录",
+    "playAgain": "再来一局",
+    "boardSize": "棋盘尺寸",
+    "sound": "音效",
+    "theme": "外观",
+    "clearPreview": "消行预览",
+    "on": "开启",
+    "off": "关闭",
+    "light": "浅色",
+    "dark": "深色",
+    "howTitle": "玩法说明",
+    "howPlace": "拖动或点击下方三块之一放到棋盘上；放完三块后会自动补充。",
+    "howClear": "排满整行或整列即可消除，一次消除多行可获得额外加分。",
+    "howCombo": "3 步内继续消行可叠加连击倍率；清空棋盘额外 +300 分。",
+    "howKeys": "键盘：1–3 选方块，方向键移动，Enter/空格放置，Z 撤销，? 打开帮助。",
+    "copied": "已复制战绩",
+    "shareFailed": "无法复制战绩",
+    "newStarted": "已开始新局",
+    "undone": "已撤销上一步",
+    "allClear": "全清！+{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "已切换至 {size}",
+    "pieceLabel": "方块 {n}",
+    "errorNotice": "发生错误，可点击撤销或开始新局。"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "ブロックパズル",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "otherApps": "TaiOne の他のアプリを見る ↗",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "score": "スコア",
+    "best": "ベスト",
+    "combo": "コンボ",
+    "lines": "ライン",
+    "maxCombo": "最大コンボ",
+    "undo": "戻す",
+    "share": "共有",
+    "shareResult": "結果を共有",
+    "newGame": "新規",
+    "confirmNew": "確認?",
+    "gameOver": "置ける場所なし",
+    "newBest": "新記録",
+    "playAgain": "もう一度",
+    "boardSize": "盤面サイズ",
+    "sound": "効果音",
+    "theme": "外観",
+    "clearPreview": "消去プレビュー",
+    "on": "オン",
+    "off": "オフ",
+    "light": "ライト",
+    "dark": "ダーク",
+    "howTitle": "遊び方",
+    "howPlace": "下の3つのブロックから選んで盤面に置きます。すべて置くと新しい組が出ます。",
+    "howClear": "縦または横の一列を埋めると消えます。複数列同時で高得点です。",
+    "howCombo": "3手以内に連続で消すとコンボ倍率が上がります。全消しは+300点。",
+    "howKeys": "キーボード：1–3で選択、矢印キーで移動、Enter/Spaceで配置、Zで戻す、?でヘルプ。",
+    "copied": "クリップボードにコピーしました",
+    "shareFailed": "コピーできませんでした",
+    "newStarted": "新しいゲームを開始しました",
+    "undone": "1手戻しました",
+    "allClear": "全消し! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "{size} に切替",
+    "pieceLabel": "ブロック {n}",
+    "errorNotice": "エラーが発生しました。戻すか新規開始してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "블록 퍼즐",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "otherApps": "TaiOne의 다른 앱 보기 ↗",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "score": "점수",
+    "best": "최고",
+    "combo": "콤보",
+    "lines": "줄",
+    "maxCombo": "최대 콤보",
+    "undo": "실행 취소",
+    "share": "공유",
+    "shareResult": "결과 공유",
+    "newGame": "새 게임",
+    "confirmNew": "확인?",
+    "gameOver": "더 이상 놓을 수 없음",
+    "newBest": "신기록",
+    "playAgain": "다시 하기",
+    "boardSize": "보드 크기",
+    "sound": "효과음",
+    "theme": "화면 테마",
+    "clearPreview": "줄 지우기 미리보기",
+    "on": "켜기",
+    "off": "끄기",
+    "light": "밝게",
+    "dark": "어둡게",
+    "howTitle": "게임 방법",
+    "howPlace": "아래 세 블록 중 하나를 끌거나 탭하여 보드에 놓으세요. 모두 놓으면 새 세트가 나옵니다.",
+    "howClear": "가로 또는 세로 줄을 채우면 사라지며, 여러 줄을 동시에 지우면 보너스를 받습니다.",
+    "howCombo": "3수 안에 연속으로 줄을 지우면 콤보 배수가 올라갑니다. 전체 비우기 +300점.",
+    "howKeys": "키보드: 1–3 선택, 방향키 이동, Enter/Space 배치, Z 취소, ? 도움말.",
+    "copied": "클립보드에 복사됨",
+    "shareFailed": "복사할 수 없음",
+    "newStarted": "새 게임을 시작했습니다",
+    "undone": "한 수 되돌림",
+    "allClear": "올 클리어! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "{size} 보드로 전환",
+    "pieceLabel": "블록 {n}",
+    "errorNotice": "오류가 발생했습니다. 되돌리거나 새 게임을 시작하세요."
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Rompecabezas de Bloques",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "otherApps": "Más apps de TaiOne ↗",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "score": "Puntos",
+    "best": "Récord",
+    "combo": "Combo",
+    "lines": "Líneas",
+    "maxCombo": "Combo máx.",
+    "undo": "Deshacer",
+    "share": "Compartir",
+    "shareResult": "Compartir resultado",
+    "newGame": "Nueva",
+    "confirmNew": "¿Seguro?",
+    "gameOver": "Sin movimientos",
+    "newBest": "Nuevo récord",
+    "playAgain": "Jugar otra vez",
+    "boardSize": "Tablero",
+    "sound": "Sonido",
+    "theme": "Apariencia",
+    "clearPreview": "Vista previa",
+    "on": "Sí",
+    "off": "No",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "howTitle": "Cómo jugar",
+    "howPlace": "Arrastra o toca una pieza de la bandeja para colocarla. Al usar las tres llegan piezas nuevas.",
+    "howClear": "Completa filas o columnas para eliminarlas. Varias líneas a la vez dan puntos extra.",
+    "howCombo": "Elimina líneas dentro de 3 turnos para subir el multiplicador. Tablero vacío: +300.",
+    "howKeys": "Teclado: 1–3 elegir, flechas mover, Enter/Espacio colocar, Z deshacer, ? ayuda.",
+    "copied": "Copiado al portapapeles",
+    "shareFailed": "No se pudo copiar",
+    "newStarted": "Nueva partida iniciada",
+    "undone": "Jugada deshecha",
+    "allClear": "¡Limpio! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Cambiado a {size}",
+    "pieceLabel": "Pieza {n}",
+    "errorNotice": "Algo salió mal. Deshaz o inicia una nueva partida."
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Quebra-Cabeça de Blocos",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "otherApps": "Mais apps de TaiOne ↗",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "score": "Pontos",
+    "best": "Recorde",
+    "combo": "Combo",
+    "lines": "Linhas",
+    "maxCombo": "Combo máx.",
+    "undo": "Desfazer",
+    "share": "Compartilhar",
+    "shareResult": "Compartilhar resultado",
+    "newGame": "Novo",
+    "confirmNew": "Confirmar?",
+    "gameOver": "Sem movimentos",
+    "newBest": "Novo recorde",
+    "playAgain": "Jogar novamente",
+    "boardSize": "Tabuleiro",
+    "sound": "Som",
+    "theme": "Aparência",
+    "clearPreview": "Prévia de limpeza",
+    "on": "Ligado",
+    "off": "Desligado",
+    "light": "Claro",
+    "dark": "Escuro",
+    "howTitle": "Como jogar",
+    "howPlace": "Arraste ou toque em uma peça da bandeja para colocá-la. Ao usar as três chegam novas.",
+    "howClear": "Complete linhas ou colunas para limpá-las. Múltiplas linhas rendem pontos extras.",
+    "howCombo": "Limpe em até 3 jogadas para aumentar o multiplicador. Tabuleiro vazio: +300.",
+    "howKeys": "Teclado: 1–3 escolher, setas mover, Enter/Espaço colocar, Z desfazer, ? ajuda.",
+    "copied": "Copiado para a área de transferência",
+    "shareFailed": "Não foi possível copiar",
+    "newStarted": "Novo jogo iniciado",
+    "undone": "Jogada desfeita",
+    "allClear": "Limpo! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Mudou para {size}",
+    "pieceLabel": "Peça {n}",
+    "errorNotice": "Algo deu errado. Desfaça ou inicie um novo jogo."
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Puzzle de Blocs",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "otherApps": "Autres apps de TaiOne ↗",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "score": "Score",
+    "best": "Record",
+    "combo": "Combo",
+    "lines": "Lignes",
+    "maxCombo": "Combo max",
+    "undo": "Annuler",
+    "share": "Partager",
+    "shareResult": "Partager le score",
+    "newGame": "Nouveau",
+    "confirmNew": "Confirmer ?",
+    "gameOver": "Plus de coups",
+    "newBest": "Nouveau record",
+    "playAgain": "Rejouer",
+    "boardSize": "Grille",
+    "sound": "Son",
+    "theme": "Apparence",
+    "clearPreview": "Aperçu",
+    "on": "Oui",
+    "off": "Non",
+    "light": "Clair",
+    "dark": "Sombre",
+    "howTitle": "Comment jouer",
+    "howPlace": "Glissez ou touchez une pièce pour la poser. Trois nouvelles arrivent une fois posées.",
+    "howClear": "Complétez une ligne ou colonne pour l’effacer. Plusieurs à la fois rapportent plus.",
+    "howCombo": "Effacez en 3 coups pour augmenter le combo. Grille vide : +300 bonus.",
+    "howKeys": "Clavier : 1–3 choisir, flèches déplacer, Entrée/Espace poser, Z annuler, ? aide.",
+    "copied": "Copié dans le presse-papiers",
+    "shareFailed": "Copie impossible",
+    "newStarted": "Nouvelle partie lancée",
+    "undone": "Coup annulé",
+    "allClear": "Vide ! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Passé en {size}",
+    "pieceLabel": "Pièce {n}",
+    "errorNotice": "Une erreur est survenue. Annulez ou recommencez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Blockpuzzle",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "otherApps": "Mehr Apps von TaiOne ↗",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "score": "Punkte",
+    "best": "Rekord",
+    "combo": "Kombo",
+    "lines": "Linien",
+    "maxCombo": "Max. Kombo",
+    "undo": "Zurück",
+    "share": "Teilen",
+    "shareResult": "Ergebnis teilen",
+    "newGame": "Neu",
+    "confirmNew": "Sicher?",
+    "gameOver": "Keine Züge mehr",
+    "newBest": "Neuer Rekord",
+    "playAgain": "Nochmal",
+    "boardSize": "Spielfeld",
+    "sound": "Ton",
+    "theme": "Design",
+    "clearPreview": "Vorschau",
+    "on": "Ein",
+    "off": "Aus",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "howTitle": "Spielregeln",
+    "howPlace": "Ziehe oder tippe ein Teil an, um es zu setzen. Nach drei Teilen folgen neue.",
+    "howClear": "Fülle komplette Reihen oder Spalten. Mehrere Linien zugleich bringen Bonuspunkte.",
+    "howCombo": "Lösche innerhalb von 3 Zügen für einen höheren Kombo-Faktor. Leeres Feld: +300.",
+    "howKeys": "Tastatur: 1–3 wählen, Pfeile bewegen, Enter/Leertaste setzen, Z zurück, ? Hilfe.",
+    "copied": "In Zwischenablage kopiert",
+    "shareFailed": "Kopieren fehlgeschlagen",
+    "newStarted": "Neues Spiel gestartet",
+    "undone": "Zug rückgängig",
+    "allClear": "Alles frei! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Gewechselt zu {size}",
+    "pieceLabel": "Teil {n}",
+    "errorNotice": "Ein Fehler ist aufgetreten. Zurücknehmen oder neu starten."
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Puzzle di Blocchi",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "otherApps": "Altre app di TaiOne ↗",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "score": "Punti",
+    "best": "Record",
+    "combo": "Combo",
+    "lines": "Linee",
+    "maxCombo": "Combo max",
+    "undo": "Annulla",
+    "share": "Condividi",
+    "shareResult": "Condividi risultato",
+    "newGame": "Nuova",
+    "confirmNew": "Conferma?",
+    "gameOver": "Nessuna mossa",
+    "newBest": "Nuovo record",
+    "playAgain": "Gioca ancora",
+    "boardSize": "Griglia",
+    "sound": "Suono",
+    "theme": "Aspetto",
+    "clearPreview": "Anteprima",
+    "on": "On",
+    "off": "Off",
+    "light": "Chiaro",
+    "dark": "Scuro",
+    "howTitle": "Come giocare",
+    "howPlace": "Trascina o tocca un pezzo per posizionarlo. Dopo tre pezzi ne arrivano di nuovi.",
+    "howClear": "Completa righe o colonne per eliminarle. Più linee insieme danno punti extra.",
+    "howCombo": "Elimina entro 3 mosse per salire di combo. Griglia vuota: +300 punti.",
+    "howKeys": "Tastiera: 1–3 scegli, frecce sposta, Invio/Spazio posa, Z annulla, ? guida.",
+    "copied": "Copiato negli appunti",
+    "shareFailed": "Impossibile copiare",
+    "newStarted": "Nuova partita avviata",
+    "undone": "Mossa annullata",
+    "allClear": "Tutto libero! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Passato a {size}",
+    "pieceLabel": "Pezzo {n}",
+    "errorNotice": "Errore imprevisto. Annulla o avvia una nuova partita."
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Блок-пазл",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "otherApps": "Другие приложения TaiOne ↗",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "score": "Счёт",
+    "best": "Рекорд",
+    "combo": "Комбо",
+    "lines": "Линии",
+    "maxCombo": "Макс. комбо",
+    "undo": "Отмена",
+    "share": "Поделиться",
+    "shareResult": "Поделиться",
+    "newGame": "Новая",
+    "confirmNew": "Точно?",
+    "gameOver": "Нет ходов",
+    "newBest": "Новый рекорд",
+    "playAgain": "Ещё раз",
+    "boardSize": "Поле",
+    "sound": "Звук",
+    "theme": "Тема",
+    "clearPreview": "Подсказка линий",
+    "on": "Вкл",
+    "off": "Выкл",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "howTitle": "Как играть",
+    "howPlace": "Перетащите или выберите фигуру снизу и поставьте на поле. После трёх придут новые.",
+    "howClear": "Заполняйте строки или столбцы. Несколько линий сразу дают бонус.",
+    "howCombo": "Очищайте линии за 3 хода, чтобы рос множитель. Пустое поле: +300.",
+    "howKeys": "Клавиатура: 1–3 выбор, стрелки — курсор, Enter/Пробел — ход, Z — отмена, ? — справка.",
+    "copied": "Скопировано",
+    "shareFailed": "Не удалось скопировать",
+    "newStarted": "Начата новая игра",
+    "undone": "Ход отменён",
+    "allClear": "Всё чисто! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Поле {size}",
+    "pieceLabel": "Фигура {n}",
+    "errorNotice": "Ошибка. Отмените ход или начните заново."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Blok Bulmaca",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "otherApps": "TaiOne’ın diğer uygulamaları ↗",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "score": "Puan",
+    "best": "Rekor",
+    "combo": "Kombo",
+    "lines": "Satır",
+    "maxCombo": "Maks. kombo",
+    "undo": "Geri al",
+    "share": "Paylaş",
+    "shareResult": "Sonucu paylaş",
+    "newGame": "Yeni",
+    "confirmNew": "Emin misin?",
+    "gameOver": "Hamle kalmadı",
+    "newBest": "Yeni rekor",
+    "playAgain": "Tekrar oyna",
+    "boardSize": "Tahta",
+    "sound": "Ses",
+    "theme": "Görünüm",
+    "clearPreview": "Önizleme",
+    "on": "Açık",
+    "off": "Kapalı",
+    "light": "Açık",
+    "dark": "Koyu",
+    "howTitle": "Nasıl oynanır",
+    "howPlace": "Alttaki üç parçadan birini sürükleyip veya dokunup tahtaya yerleştirin.",
+    "howClear": "Satır veya sütunları doldurup temizleyin. Birden çok çizgi ekstra puan verir.",
+    "howCombo": "3 hamle içinde temizleyerek kombo artırın. Tam temizlik +300 puan.",
+    "howKeys": "Klavye: 1–3 seç, oklar hareket, Enter/Boşluk yerleştir, Z geri al, ? yardım.",
+    "copied": "Panoya kopyalandı",
+    "shareFailed": "Kopyalanamadı",
+    "newStarted": "Yeni oyun başladı",
+    "undone": "Hamle geri alındı",
+    "allClear": "Tam temiz! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "{size} seçildi",
+    "pieceLabel": "Parça {n}",
+    "errorNotice": "Hata oluştu. Geri alın veya yeni oyun başlatın."
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "أحجية المكعبات",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "otherApps": "المزيد من تطبيقات TaiOne ↗",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "score": "النقاط",
+    "best": "الأفضل",
+    "combo": "تتابع",
+    "lines": "الخطوط",
+    "maxCombo": "أعلى تتابع",
+    "undo": "تراجع",
+    "share": "مشاركة",
+    "shareResult": "مشاركة النتيجة",
+    "newGame": "جديد",
+    "confirmNew": "تأكيد؟",
+    "gameOver": "لا توجد حركات",
+    "newBest": "رقم قياسي",
+    "playAgain": "العب مجددًا",
+    "boardSize": "حجم اللوحة",
+    "sound": "الصوت",
+    "theme": "المظهر",
+    "clearPreview": "معاينة المسح",
+    "on": "تشغيل",
+    "off": "إيقاف",
+    "light": "فاتح",
+    "dark": "داكن",
+    "howTitle": "طريقة اللعب",
+    "howPlace": "اسحب أو انقر قطعة لوضعها على اللوحة. تتجدد القطع بعد وضع الثلاث.",
+    "howClear": "أكمل صفًا أو عمودًا لمسحه. مسح عدة خطوط معًا يمنح نقاطًا إضافية.",
+    "howCombo": "امسح خلال 3 حركات لزيادة المضاعف. مسح اللوحة كاملة +300.",
+    "howKeys": "لوحة المفاتيح: 1–3 للاختيار، الأسهم للتحريك، Enter/مسافة للوضع، Z للتراجع.",
+    "copied": "تم النسخ إلى الحافظة",
+    "shareFailed": "تعذر النسخ",
+    "newStarted": "بدأت لعبة جديدة",
+    "undone": "تم التراجع",
+    "allClear": "لوحة فارغة! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "تم التبديل إلى {size}",
+    "pieceLabel": "قطعة {n}",
+    "errorNotice": "حدث خطأ. تراجع أو ابدأ لعبة جديدة."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "ब्लॉक पज़ल",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "otherApps": "TaiOne के और ऐप देखें ↗",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "score": "स्कोर",
+    "best": "सर्वश्रेष्ठ",
+    "combo": "कॉम्बो",
+    "lines": "लाइनें",
+    "maxCombo": "अधिकतम कॉम्बो",
+    "undo": "पूर्ववत",
+    "share": "साझा करें",
+    "shareResult": "परिणाम साझा करें",
+    "newGame": "नया",
+    "confirmNew": "पक्का?",
+    "gameOver": "कोई चाल नहीं",
+    "newBest": "नया रिकॉर्ड",
+    "playAgain": "फिर से खेलें",
+    "boardSize": "बोर्ड आकार",
+    "sound": "ध्वनि",
+    "theme": "दिखावट",
+    "clearPreview": "लाइन पूर्वावलोकन",
+    "on": "चालू",
+    "off": "बंद",
+    "light": "हल्का",
+    "dark": "गहरा",
+    "howTitle": "कैसे खेलें",
+    "howPlace": "ट्रे से ब्लॉक खींचकर या टैप करके बोर्ड पर रखें। तीनों रखने पर नए ब्लॉक मिलेंगे।",
+    "howClear": "पूरी पंक्ति या कॉलम भरकर साफ़ करें। एक साथ कई लाइनें अधिक अंक देती हैं।",
+    "howCombo": "3 चालों के भीतर लाइन साफ़ कर कॉम्बो बढ़ाएँ। पूरा बोर्ड खाली करने पर +300।",
+    "howKeys": "कीबोर्ड: 1–3 चुनें, तीर कुंजियों से हिलाएँ, Enter/Space रखें, Z पूर्ववत, ? मदद।",
+    "copied": "क्लिपबोर्ड पर कॉपी हुआ",
+    "shareFailed": "कॉपी नहीं हो सका",
+    "newStarted": "नया खेल शुरू हुआ",
+    "undone": "चाल वापस ली गई",
+    "allClear": "सब साफ़! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "{size} पर बदला गया",
+    "pieceLabel": "ब्लॉक {n}",
+    "errorNotice": "कुछ गलत हुआ। पूर्ववत करें या नया खेल शुरू करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "ব্লক পাজল",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "otherApps": "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "score": "স্কোর",
+    "best": "সেরা",
+    "combo": "কম্বো",
+    "lines": "লাইন",
+    "maxCombo": "সর্বোচ্চ কম্বো",
+    "undo": "পূর্বাবস্থা",
+    "share": "শেয়ার",
+    "shareResult": "ফল শেয়ার করুন",
+    "newGame": "নতুন",
+    "confirmNew": "নিশ্চিত?",
+    "gameOver": "আর কোনো চাল নেই",
+    "newBest": "নতুন রেকর্ড",
+    "playAgain": "আবার খেলুন",
+    "boardSize": "বোর্ড আকার",
+    "sound": "শব্দ",
+    "theme": "থিম",
+    "clearPreview": "লাইন প্রিভিউ",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "light": "হালকা",
+    "dark": "গাঢ়",
+    "howTitle": "খেলার নিয়ম",
+    "howPlace": "ট্রে থেকে টেনে বা ট্যাপ করে ব্লক বোর্ডে রাখুন। তিনটি রাখা হলে নতুন ব্লক আসবে।",
+    "howClear": "পুরো সারি বা কলাম পূর্ণ করলে মুছে যাবে। একাধিক লাইন বেশি পয়েন্ট দেয়।",
+    "howCombo": "৩ চালের মধ্যে লাইন মুছলে কম্বো বাড়বে। পুরো বোর্ড ফাঁকা করলে +300।",
+    "howKeys": "কীবোর্ড: 1–3 নির্বাচন, তীর চিহ্ন সরানো, Enter/Space বসানো, Z পূর্বাবস্থা।",
+    "copied": "ক্লিপবোর্ডে কপি হয়েছে",
+    "shareFailed": "কপি করা যায়নি",
+    "newStarted": "নতুন খেলা শুরু হয়েছে",
+    "undone": "চাল বাতিল হয়েছে",
+    "allClear": "সব পরিষ্কার! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "{size}-এ বদলানো হয়েছে",
+    "pieceLabel": "ব্লক {n}",
+    "errorNotice": "সমস্যা হয়েছে। পূর্বাবস্থায় ফিরুন বা নতুন শুরু করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Puzzle Balok",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "otherApps": "Aplikasi TaiOne lainnya ↗",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "score": "Skor",
+    "best": "Terbaik",
+    "combo": "Kombo",
+    "lines": "Baris",
+    "maxCombo": "Kombo maks",
+    "undo": "Urungkan",
+    "share": "Bagikan",
+    "shareResult": "Bagikan hasil",
+    "newGame": "Baru",
+    "confirmNew": "Yakin?",
+    "gameOver": "Tidak ada langkah",
+    "newBest": "Rekor baru",
+    "playAgain": "Main lagi",
+    "boardSize": "Ukuran papan",
+    "sound": "Suara",
+    "theme": "Tampilan",
+    "clearPreview": "Pratinjau baris",
+    "on": "Aktif",
+    "off": "Mati",
+    "light": "Terang",
+    "dark": "Gelap",
+    "howTitle": "Cara bermain",
+    "howPlace": "Seret atau ketuk balok untuk menaruhnya di papan. Set baru muncul setelah tiga balok.",
+    "howClear": "Isi penuh baris atau kolom untuk menghapus. Banyak baris sekaligus memberi bonus.",
+    "howCombo": "Hapus lagi dalam 3 langkah untuk menaikkan kombo. Papan kosong: +300.",
+    "howKeys": "Papan ketik: 1–3 pilih, panah geser, Enter/Spasi taruh, Z urungkan, ? bantuan.",
+    "copied": "Disalin ke papan klip",
+    "shareFailed": "Gagal menyalin",
+    "newStarted": "Permainan baru dimulai",
+    "undone": "Langkah dibatalkan",
+    "allClear": "Bersih total! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Beralih ke {size}",
+    "pieceLabel": "Balok {n}",
+    "errorNotice": "Terjadi kesalahan. Urungkan atau mulai permainan baru."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Xếp Khối",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "otherApps": "Xem thêm ứng dụng của TaiOne ↗",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "score": "Điểm",
+    "best": "Kỷ lục",
+    "combo": "Combo",
+    "lines": "Hàng",
+    "maxCombo": "Combo tối đa",
+    "undo": "Hoàn tác",
+    "share": "Chia sẻ",
+    "shareResult": "Chia sẻ kết quả",
+    "newGame": "Mới",
+    "confirmNew": "Chắc chưa?",
+    "gameOver": "Hết nước đi",
+    "newBest": "Kỷ lục mới",
+    "playAgain": "Chơi lại",
+    "boardSize": "Kích thước",
+    "sound": "Âm thanh",
+    "theme": "Giao diện",
+    "clearPreview": "Xem trước",
+    "on": "Bật",
+    "off": "Tắt",
+    "light": "Sáng",
+    "dark": "Tối",
+    "howTitle": "Cách chơi",
+    "howPlace": "Kéo hoặc chạm một khối ở khay để đặt lên bảng. Đặt hết ba khối sẽ có lượt mới.",
+    "howClear": "Lấp đầy hàng ngang hoặc cột dọc để xóa. Xóa nhiều hàng cùng lúc được thưởng thêm.",
+    "howCombo": "Xóa liên tiếp trong 3 nước để tăng hệ số. Xóa sạch bảng thưởng +300.",
+    "howKeys": "Bàn phím: 1–3 chọn khối, phím mũi tên di chuyển, Enter/Space đặt, Z hoàn tác.",
+    "copied": "Đã sao chép kết quả",
+    "shareFailed": "Không thể sao chép",
+    "newStarted": "Đã bắt đầu ván mới",
+    "undone": "Đã hoàn tác",
+    "allClear": "Sạch bảng! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "Đã chuyển sang {size}",
+    "pieceLabel": "Khối {n}",
+    "errorNotice": "Đã xảy ra lỗi. Hoàn tác hoặc chơi ván mới."
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "ปริศนาบล็อก",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "otherApps": "ดูแอปอื่นของ TaiOne ↗",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "score": "คะแนน",
+    "best": "สูงสุด",
+    "combo": "คอมโบ",
+    "lines": "แถว",
+    "maxCombo": "คอมโบสูงสุด",
+    "undo": "ย้อนกลับ",
+    "share": "แชร์",
+    "shareResult": "แชร์ผลคะแนน",
+    "newGame": "ใหม่",
+    "confirmNew": "ยืนยัน?",
+    "gameOver": "ไม่มีตาเดิน",
+    "newBest": "สถิติใหม่",
+    "playAgain": "เล่นอีกครั้ง",
+    "boardSize": "ขนาดกระดาน",
+    "sound": "เสียง",
+    "theme": "ธีม",
+    "clearPreview": "ตัวอย่างการลบ",
+    "on": "เปิด",
+    "off": "ปิด",
+    "light": "สว่าง",
+    "dark": "มืด",
+    "howTitle": "วิธีเล่น",
+    "howPlace": "ลากหรือแตะบล็อกด้านล่างเพื่อวางบนกระดาน เมื่อวางครบสามชิ้นจะสุ่มชุดใหม่",
+    "howClear": "เรียงให้เต็มแถวหรือคอลัมน์เพื่อลบ ลบหลายแถวพร้อมกันได้คะแนนเพิ่ม",
+    "howCombo": "ลบต่อเนื่องภายใน 3 ตาเพื่อเพิ่มตัวคูณ ล้างทั้งกระดานรับ +300",
+    "howKeys": "คีย์บอร์ด: 1–3 เลือก, ลูกศรเลื่อน, Enter/Space วาง, Z ย้อนกลับ",
+    "copied": "คัดลอกแล้ว",
+    "shareFailed": "คัดลอกไม่สำเร็จ",
+    "newStarted": "เริ่มเกมใหม่แล้ว",
+    "undone": "ย้อนกลับแล้ว",
+    "allClear": "ล้างหมด! +{pts}",
+    "lineGain": "+{pts}",
+    "comboGain": "+{pts} · ×{combo}",
+    "switchedSize": "เปลี่ยนเป็น {size}",
+    "pieceLabel": "บล็อก {n}",
+    "errorNotice": "เกิดข้อผิดพลาด กรุณาย้อนกลับหรือเริ่มเกมใหม่"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const APP_SLUG = 'block-blast-zen';
+const SCHEMA_VERSION = 1;
+const STORE_LANG = APP_SLUG + '.language';
+const STORE_PREFS = APP_SLUG + '.prefs';
+const STORE_GAME_PREFIX = APP_SLUG + '.game.';
+const COMBO_GRACE = 3;
+const MAX_UNDO = 12;
+const TOUCH_LIFT_PX = 72;
+
+const COLORS = [
+  'var(--tile-sage)',
+  'var(--tile-ochre)',
+  'var(--tile-terra)',
+  'var(--tile-slate)',
+  'var(--tile-walnut)',
+  'var(--tile-moss)'
+];
+
+// Balanced polyomino catalog: [weight, cells[[r, c], ...]]
+const SHAPES = [
+  { w: 4, cells: [[0, 0]] },
+  { w: 5, cells: [[0, 0], [0, 1]] },
+  { w: 5, cells: [[0, 0], [1, 0]] },
+  { w: 6, cells: [[0, 0], [0, 1], [0, 2]] },
+  { w: 6, cells: [[0, 0], [1, 0], [2, 0]] },
+  { w: 4, cells: [[0, 0], [0, 1], [0, 2], [0, 3]] },
+  { w: 4, cells: [[0, 0], [1, 0], [2, 0], [3, 0]] },
+  { w: 2, cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]] },
+  { w: 2, cells: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]] },
+  { w: 7, cells: [[0, 0], [0, 1], [1, 0], [1, 1]] },
+  { w: 3, cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]] },
+  { w: 3, cells: [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]] },
+  { w: 2, cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]] },
+  { w: 4, cells: [[0, 0], [1, 0], [1, 1]] },
+  { w: 4, cells: [[0, 1], [1, 0], [1, 1]] },
+  { w: 4, cells: [[0, 0], [0, 1], [1, 0]] },
+  { w: 4, cells: [[0, 0], [0, 1], [1, 1]] },
+  { w: 3, cells: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]] },
+  { w: 3, cells: [[0, 2], [1, 2], [2, 0], [2, 1], [2, 2]] },
+  { w: 3, cells: [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]] },
+  { w: 3, cells: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]] },
+  { w: 3, cells: [[0, 0], [0, 1], [0, 2], [1, 1]] },
+  { w: 3, cells: [[0, 1], [1, 0], [1, 1], [1, 2]] },
+  { w: 2, cells: [[0, 0], [0, 1], [1, 1], [1, 2]] },
+  { w: 2, cells: [[0, 1], [0, 2], [1, 0], [1, 1]] }
+];
+const TOTAL_WEIGHT = SHAPES.reduce((acc, s) => acc + s.w, 0);
+
+const el = id => document.getElementById(id);
+const languageEl = el('language');
+const dialog = el('helpDialog');
+const toastEl = el('toast');
+const toastTextEl = el('toastText');
+const toastUndoBtn = el('toastUndo');
+const boardEl = el('board');
+const boardShellEl = el('boardShell');
+const overCardEl = el('overCard');
+const dragLayerEl = el('dragLayer');
+const statusBannerEl = el('statusBanner');
+
+const slotEls = [el('slot0'), el('slot1'), el('slot2')];
+
+let toastTimer = 0;
+let bannerTimer = 0;
+let clearAnimTimer = 0;
+let newConfirmTimer = 0;
+let toastUndoAction = null;
+let audioCtx = null;
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(STORE_LANG)); } catch {}
+
+let prefs = { schemaVersion: SCHEMA_VERSION, size: 8, sound: true, theme: 'light', preview: true };
+try {
+  const raw = localStorage.getItem(STORE_PREFS);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      if (parsed.size === 8 || parsed.size === 10) prefs.size = parsed.size;
+      if (typeof parsed.sound === 'boolean') prefs.sound = parsed.sound;
+      if (parsed.theme === 'dark' || parsed.theme === 'light') prefs.theme = parsed.theme;
+      if (typeof parsed.preview === 'boolean') prefs.preview = parsed.preview;
+    }
+  }
+} catch {}
+
+let state = null;
+let cellEls = [];
+let selectedSlot = -1;
+let hoverAnchor = null;
+let cursorAnchor = null;
+let dragging = null;
+let suppressSlotClick = false;
+let confirmingNew = false;
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function t(key, vars) {
+  const dict = messages[currentLang()] || messages.en;
+  let str = dict[key] ?? messages.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+}
+
+function hasActiveGame() {
+  return Boolean(state && state.moveCount > 0 && !state.gameOver);
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(STORE_PREFS, JSON.stringify({ ...prefs, schemaVersion: SCHEMA_VERSION }));
+  } catch {}
+}
+
+function saveGame() {
+  if (!state) return;
+  try {
+    const payload = {
+      schemaVersion: SCHEMA_VERSION,
+      size: state.size,
+      board: state.board,
+      tray: state.tray,
+      score: state.score,
+      best: state.best,
+      lines: state.lines,
+      combo: state.combo,
+      comboGrace: state.comboGrace,
+      maxCombo: state.maxCombo,
+      moveCount: state.moveCount,
+      gameOver: state.gameOver,
+      newBestHit: state.newBestHit,
+      history: state.history.slice(-MAX_UNDO)
+    };
+    localStorage.setItem(STORE_GAME_PREFIX + state.size, JSON.stringify(payload));
+  } catch {}
+}
+
+function emptyBoard(size) {
+  return Array.from({ length: size }, () => Array(size).fill(-1));
+}
+
+function pieceBounds(cells) {
+  let maxR = 0;
+  let maxC = 0;
+  for (const [r, c] of cells) {
+    if (r > maxR) maxR = r;
+    if (c > maxC) maxC = c;
+  }
+  return { rows: maxR + 1, cols: maxC + 1 };
+}
+
+function randomPiece() {
+  let roll = Math.random() * TOTAL_WEIGHT;
+  let chosen = SHAPES[0];
+  for (const shape of SHAPES) {
+    roll -= shape.w;
+    if (roll <= 0) { chosen = shape; break; }
+  }
+  const color = Math.floor(Math.random() * COLORS.length);
+  return { cells: chosen.cells.map(p => [p[0], p[1]]), color };
+}
+
+function canPlace(board, size, cells, ar, ac) {
+  for (const [dr, dc] of cells) {
+    const r = ar + dr;
+    const c = ac + dc;
+    if (r < 0 || c < 0 || r >= size || c >= size || board[r][c] !== -1) return false;
+  }
+  return true;
+}
+
+function pieceFitsAnywhere(board, size, piece) {
+  if (!piece) return false;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (canPlace(board, size, piece.cells, r, c)) return true;
+    }
+  }
+  return false;
+}
+
+function boardOccupancy(board, size) {
+  let filled = 0;
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) if (board[r][c] !== -1) filled++;
+  }
+  return filled / (size * size);
+}
+
+function cloneBoard(board) {
+  return board.map(row => row.slice());
+}
+
+function cloneTray(tray) {
+  return tray.map(p => p ? { cells: p.cells.map(c => [c[0], c[1]]), color: p.color } : null);
+}
+
+function applyClearOnCopy(board, size, cells, ar, ac) {
+  const copy = cloneBoard(board);
+  for (const [dr, dc] of cells) copy[ar + dr][ac + dc] = 0;
+  for (let r = 0; r < size; r++) {
+    if (copy[r].every(v => v !== -1)) for (let c = 0; c < size; c++) copy[r][c] = -1;
+  }
+  for (let c = 0; c < size; c++) {
+    let full = true;
+    for (let r = 0; r < size; r++) if (copy[r][c] === -1) { full = false; break; }
+    if (full) for (let r = 0; r < size; r++) copy[r][c] = -1;
+  }
+  return copy;
+}
+
+function drawFairTray(board, size) {
+  const crowded = boardOccupancy(board, size) >= 0.55;
+  let fallback = null;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const candidate = [randomPiece(), randomPiece(), randomPiece()];
+    const fitCount = candidate.filter(p => pieceFitsAnywhere(board, size, p)).length;
+    if (fitCount === 0) {
+      if (!fallback) fallback = candidate;
+      continue;
+    }
+    if (!crowded || fitCount >= 2 || attempt >= 16) return candidate;
+  }
+  // Guarantee at least one fitting 1x1 or 1x2 piece if board is nearly full
+  const tray = fallback || [randomPiece(), randomPiece(), randomPiece()];
+  if (!tray.some(p => pieceFitsAnywhere(board, size, p))) {
+    const tiny = { cells: [[0, 0]], color: Math.floor(Math.random() * COLORS.length) };
+    if (pieceFitsAnywhere(board, size, tiny)) tray[0] = tiny;
+  }
+  return tray;
+}
+
+function makeStarterState(size, best = 0) {
+  const board = emptyBoard(size);
+  if (size === 8) {
+    // Ready-to-clear welcoming starter row (row 3 missing columns 2,3,4)
+    const row = 3;
+    for (const c of [0, 1, 5, 6, 7]) board[row][c] = 3;
+    board[2][1] = 1;
+    board[4][1] = 1;
+    board[2][5] = 4;
+    board[4][5] = 4;
+    board[5][4] = 2;
+    board[5][5] = 2;
+    const tray = [
+      { cells: [[0, 0], [0, 1], [0, 2]], color: 0 },
+      { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: 1 },
+      { cells: [[0, 0], [1, 0], [1, 1]], color: 2 }
+    ];
+    return {
+      size, board, tray, score: 0, best, lines: 0, combo: 0, comboGrace: 0,
+      maxCombo: 0, moveCount: 0, gameOver: false, newBestHit: false, history: []
+    };
+  }
+  // 10x10 welcoming starter row (row 4 missing cols 3,4,5)
+  for (const c of [0, 1, 2, 6, 7, 8, 9]) board[4][c] = 3;
+  board[3][2] = 4;
+  board[5][2] = 4;
+  board[3][6] = 1;
+  board[5][6] = 1;
+  return {
+    size,
+    board,
+    tray: [
+      { cells: [[0, 0], [0, 1], [0, 2]], color: 0 },
+      { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: 1 },
+      { cells: [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2]], color: 5 }
+    ],
+    score: 0, best, lines: 0, combo: 0, comboGrace: 0,
+    maxCombo: 0, moveCount: 0, gameOver: false, newBestHit: false, history: []
+  };
+}
+
+function makeFreshState(size, best = 0) {
+  const board = emptyBoard(size);
+  return {
+    size,
+    board,
+    tray: drawFairTray(board, size),
+    score: 0,
+    best,
+    lines: 0,
+    combo: 0,
+    comboGrace: 0,
+    maxCombo: 0,
+    moveCount: 0,
+    gameOver: false,
+    newBestHit: false,
+    history: []
+  };
+}
+
+function isValidBoard(board, size) {
+  if (!Array.isArray(board) || board.length !== size) return false;
+  for (const row of board) {
+    if (!Array.isArray(row) || row.length !== size) return false;
+    for (const v of row) {
+      if (!Number.isInteger(v) || v < -1 || v >= COLORS.length) return false;
+    }
+  }
+  return true;
+}
+
+function isValidPiece(piece) {
+  if (piece === null) return true;
+  if (!piece || !Array.isArray(piece.cells) || piece.cells.length === 0 || piece.cells.length > 9) return false;
+  if (!Number.isInteger(piece.color) || piece.color < 0 || piece.color >= COLORS.length) return false;
+  return piece.cells.every(pair => Array.isArray(pair) && pair.length === 2 &&
+    Number.isInteger(pair[0]) && pair[0] >= 0 && pair[0] < 5 &&
+    Number.isInteger(pair[1]) && pair[1] >= 0 && pair[1] < 5);
+}
+
+function loadState(size) {
+  try {
+    const raw = localStorage.getItem(STORE_GAME_PREFIX + size);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.size === size && isValidBoard(p.board, size) && Array.isArray(p.tray) && p.tray.length === 3 &&
+          p.tray.every(isValidPiece) && Number.isFinite(p.score) && p.score >= 0 && Number.isFinite(p.best) && p.best >= 0) {
+        const safeHistory = Array.isArray(p.history)
+          ? p.history.filter(h => h && isValidBoard(h.board, size) && Array.isArray(h.tray) && h.tray.length === 3 && h.tray.every(isValidPiece)).slice(-MAX_UNDO)
+          : [];
+        const loaded = {
+          size,
+          board: p.board,
+          tray: p.tray,
+          score: Math.floor(p.score),
+          best: Math.max(Math.floor(p.best), Math.floor(p.score)),
+          lines: Number.isInteger(p.lines) && p.lines >= 0 ? p.lines : 0,
+          combo: Number.isInteger(p.combo) && p.combo >= 0 ? p.combo : 0,
+          comboGrace: Number.isInteger(p.comboGrace) && p.comboGrace >= 0 ? p.comboGrace : 0,
+          maxCombo: Number.isInteger(p.maxCombo) && p.maxCombo >= 0 ? p.maxCombo : 0,
+          moveCount: Number.isInteger(p.moveCount) && p.moveCount >= 0 ? p.moveCount : 0,
+          gameOver: Boolean(p.gameOver),
+          newBestHit: Boolean(p.newBestHit),
+          history: safeHistory
+        };
+        if (loaded.tray.every(x => x === null)) loaded.tray = drawFairTray(loaded.board, size);
+        return loaded;
+      }
+    }
+  } catch {}
+  return makeStarterState(size, 0);
+}
+
+function makeSnapshot(s) {
+  return {
+    board: cloneBoard(s.board),
+    tray: cloneTray(s.tray),
+    score: s.score,
+    lines: s.lines,
+    combo: s.combo,
+    comboGrace: s.comboGrace,
+    maxCombo: s.maxCombo,
+    moveCount: s.moveCount,
+    gameOver: s.gameOver,
+    newBestHit: s.newBestHit
+  };
+}
+
+function ensureAudio() {
+  if (!prefs.sound) return null;
+  if (audioCtx && audioCtx.state === 'closed') audioCtx = null;
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { audioCtx = new Ctx(); } catch { return null; }
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone(freq, dur, vol, delay = 0, type = 'triangle') {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.03);
+  } catch {}
+}
+
+function soundPlace() { playTone(260, 0.08, 0.07, 0, 'sine'); }
+function soundInvalid() { playTone(150, 0.09, 0.05, 0, 'triangle'); }
+function soundClear(linesCleared, combo) {
+  const scale = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+  const baseIdx = Math.min(combo, scale.length - 2);
+  const notes = Math.min(linesCleared + 1, 4);
+  for (let i = 0; i < notes; i++) {
+    const freq = scale[Math.min(baseIdx + i, scale.length - 1)];
+    playTone(freq, 0.24, 0.08, i * 0.045, 'triangle');
+  }
+}
+function soundAllClear() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.35, 0.09, i * 0.06, 'sine'));
+}
+function soundGameOver() {
+  playTone(311, 0.22, 0.06, 0, 'sine');
+  playTone(233, 0.34, 0.05, 0.14, 'sine');
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend().catch(() => {});
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (audioCtx && audioCtx.state !== 'closed') {
+    audioCtx.close().catch(() => {});
+  }
+});
+
+function showToast(message, opts = {}) {
+  if (!toastEl) return;
+  clearTimeout(toastTimer);
+  toastTextEl.textContent = String(message ?? '');
+  if (typeof opts.onUndo === 'function') {
+    toastUndoAction = opts.onUndo;
+    toastUndoBtn.hidden = false;
+  } else {
+    toastUndoAction = null;
+    toastUndoBtn.hidden = true;
+  }
+  if (typeof toastEl.showPopover === 'function') {
+    try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+    try { toastEl.showPopover(); } catch {}
+  }
+  toastEl.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('show');
+    toastUndoAction = null;
+    toastUndoBtn.hidden = true;
+    if (typeof toastEl.hidePopover === 'function') {
+      try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+    }
+  }, opts.durationMs || 1800);
+}
+
+toastUndoBtn.onclick = () => {
+  const fn = toastUndoAction;
+  toastUndoAction = null;
+  toastUndoBtn.hidden = true;
+  clearTimeout(toastTimer);
+  toastEl.classList.remove('show');
+  if (typeof toastEl.hidePopover === 'function') {
+    try { if (toastEl.matches(':popover-open')) toastEl.hidePopover(); } catch {}
+  }
+  if (fn) fn();
+};
+
+function flashBanner(text) {
+  clearTimeout(bannerTimer);
+  statusBannerEl.textContent = text;
+  bannerTimer = setTimeout(() => {
+    if (statusBannerEl.textContent === text) statusBannerEl.textContent = '';
+  }, 1900);
+}
+
+function buildBoardDom() {
+  boardEl.style.setProperty('--n', String(state.size));
+  boardEl.replaceChildren();
+  cellEls = [];
+  for (let r = 0; r < state.size; r++) {
+    for (let c = 0; c < state.size; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.setAttribute('role', 'gridcell');
+      cell.dataset.r = String(r);
+      cell.dataset.c = String(c);
+      boardEl.appendChild(cell);
+      cellEls.push(cell);
+    }
+  }
+}
+
+function buildPieceGrid(piece, cellPx) {
+  const { rows, cols } = pieceBounds(piece.cells);
+  const grid = document.createElement('div');
+  grid.className = 'piece-grid';
+  grid.style.setProperty('--p-size', cellPx + 'px');
+  grid.style.gridTemplateRows = `repeat(${rows}, ${cellPx}px)`;
+  grid.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
+  const occupied = new Set(piece.cells.map(([r, c]) => r + ',' + c));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const sq = document.createElement('div');
+      sq.className = occupied.has(r + ',' + c) ? 'piece-cell solid' : 'piece-cell';
+      if (occupied.has(r + ',' + c)) sq.style.setProperty('--tile-color', COLORS[piece.color]);
+      grid.appendChild(sq);
+    }
+  }
+  return grid;
+}
+
+function clearPreviewClasses() {
+  for (const cell of cellEls) {
+    cell.classList.remove('ghost-valid', 'ghost-invalid', 'will-clear', 'cursor-anchor');
+  }
+}
+
+function computeClearLines(board, size, cells, ar, ac) {
+  const occ = new Set();
+  for (const [dr, dc] of cells) occ.add((ar + dr) + ',' + (ac + dc));
+  const fullRows = [];
+  const fullCols = [];
+  for (let r = 0; r < size; r++) {
+    let full = true;
+    for (let c = 0; c < size; c++) {
+      if (board[r][c] === -1 && !occ.has(r + ',' + c)) { full = false; break; }
+    }
+    if (full) fullRows.push(r);
+  }
+  for (let c = 0; c < size; c++) {
+    let full = true;
+    for (let r = 0; r < size; r++) {
+      if (board[r][c] === -1 && !occ.has(r + ',' + c)) { full = false; break; }
+    }
+    if (full) fullCols.push(c);
+  }
+  return { fullRows, fullCols };
+}
+
+function renderPreview(slotIdx, anchor) {
+  clearPreviewClasses();
+  if (state.gameOver || slotIdx < 0 || !state.tray[slotIdx] || !anchor) return;
+  const piece = state.tray[slotIdx];
+  const valid = canPlace(state.board, state.size, piece.cells, anchor.r, anchor.c);
+  for (const [dr, dc] of piece.cells) {
+    const r = anchor.r + dr;
+    const c = anchor.c + dc;
+    if (r >= 0 && c >= 0 && r < state.size && c < state.size) {
+      cellEls[r * state.size + c].classList.add(valid ? 'ghost-valid' : 'ghost-invalid');
+    }
+  }
+  if (valid && prefs.preview) {
+    const { fullRows, fullCols } = computeClearLines(state.board, state.size, piece.cells, anchor.r, anchor.c);
+    for (const r of fullRows) {
+      for (let c = 0; c < state.size; c++) cellEls[r * state.size + c].classList.add('will-clear');
+    }
+    for (const c of fullCols) {
+      for (let r = 0; r < state.size; r++) cellEls[r * state.size + c].classList.add('will-clear');
+    }
+  }
+  if (cursorAnchor && !dragging) {
+    const idx = cursorAnchor.r * state.size + cursorAnchor.c;
+    if (cellEls[idx]) cellEls[idx].classList.add('cursor-anchor');
+  }
+}
+
+function renderBoard(justPlacedSet, clearingSet) {
+  const n = state.size;
+  if (cellEls.length !== n * n) buildBoardDom();
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const idx = r * n + c;
+      const cell = cellEls[idx];
+      const val = state.board[r][c];
+      cell.classList.remove('filled', 'just-placed', 'clearing');
+      if (val >= 0) {
+        cell.classList.add('filled');
+        cell.style.setProperty('--tile-color', COLORS[val]);
+      } else {
+        cell.style.removeProperty('--tile-color');
+      }
+      if (justPlacedSet && justPlacedSet.has(idx)) cell.classList.add('just-placed');
+      if (clearingSet && clearingSet.has(idx)) cell.classList.add('clearing');
+    }
+  }
+}
+
+function renderTray() {
+  const cellPx = window.innerWidth >= 860 ? 18 : state.size === 10 ? 12 : 14;
+  for (let i = 0; i < 3; i++) {
+    const slot = slotEls[i];
+    const piece = state.tray[i];
+    slot.replaceChildren();
+    slot.classList.remove('selected', 'used', 'unplaceable', 'dragging-source');
+    slot.setAttribute('aria-label', t('pieceLabel', { n: i + 1 }));
+    if (!piece) {
+      slot.classList.add('used');
+      slot.disabled = true;
+      slot.setAttribute('aria-pressed', 'false');
+      continue;
+    }
+    slot.disabled = false;
+    slot.appendChild(buildPieceGrid(piece, cellPx));
+    const fits = pieceFitsAnywhere(state.board, state.size, piece);
+    if (!fits) slot.classList.add('unplaceable');
+    if (i === selectedSlot) slot.classList.add('selected');
+    if (dragging && dragging.slot === i) slot.classList.add('dragging-source');
+    slot.setAttribute('aria-pressed', i === selectedSlot ? 'true' : 'false');
+  }
+}
+
+function renderStats() {
+  el('scoreVal').textContent = state.score.toLocaleString();
+  el('bestVal').textContent = state.best.toLocaleString();
+  el('comboVal').textContent = state.combo > 0 ? '×' + state.combo : '—';
+  const dots = el('comboDots').children;
+  for (let i = 0; i < dots.length; i++) {
+    dots[i].classList.toggle('on', state.combo > 0 && i < state.comboGrace);
+  }
+  el('undoBtn').disabled = state.history.length === 0;
+  el('sizeBtn').textContent = state.size + '×' + state.size;
+  el('sizeOpt8').classList.toggle('active', state.size === 8);
+  el('sizeOpt10').classList.toggle('active', state.size === 10);
+  el('sizeOpt8').setAttribute('aria-pressed', state.size === 8 ? 'true' : 'false');
+  el('sizeOpt10').setAttribute('aria-pressed', state.size === 10 ? 'true' : 'false');
+
+  overCardEl.hidden = !state.gameOver;
+  if (state.gameOver) {
+    el('overScore').textContent = state.score.toLocaleString();
+    el('overBest').textContent = state.best.toLocaleString();
+    el('overLines').textContent = state.lines.toLocaleString();
+    el('overCombo').textContent = '×' + Math.max(1, state.maxCombo);
+    el('overBadge').hidden = !state.newBestHit;
+  }
+}
+
+function renderAll(justPlacedSet, clearingSet) {
+  renderBoard(justPlacedSet, clearingSet);
+  renderTray();
+  renderStats();
+  if (!dragging && selectedSlot >= 0) renderPreview(selectedSlot, hoverAnchor || cursorAnchor);
+  else if (!dragging) clearPreviewClasses();
+}
+
+function checkGameOver() {
+  if (state.tray.every(p => p === null)) return false;
+  return !state.tray.some(p => pieceFitsAnywhere(state.board, state.size, p));
+}
+
+function placePiece(slotIdx, ar, ac) {
+  if (state.gameOver) return false;
+  const piece = state.tray[slotIdx];
+  if (!piece) return false;
+  if (!canPlace(state.board, state.size, piece.cells, ar, ac)) {
+    soundInvalid();
+    return false;
+  }
+
+  state.history.push(makeSnapshot(state));
+  if (state.history.length > MAX_UNDO) state.history.shift();
+
+  const placedSet = new Set();
+  for (const [dr, dc] of piece.cells) {
+    const r = ar + dr;
+    const c = ac + dc;
+    state.board[r][c] = piece.color;
+    placedSet.add(r * state.size + c);
+  }
+  state.tray[slotIdx] = null;
+  state.moveCount++;
+
+  let gain = piece.cells.length;
+  const fullRows = [];
+  const fullCols = [];
+  for (let r = 0; r < state.size; r++) {
+    if (state.board[r].every(v => v !== -1)) fullRows.push(r);
+  }
+  for (let c = 0; c < state.size; c++) {
+    let full = true;
+    for (let r = 0; r < state.size; r++) if (state.board[r][c] === -1) { full = false; break; }
+    if (full) fullCols.push(c);
+  }
+
+  const linesCleared = fullRows.length + fullCols.length;
+  const clearingSet = new Set();
+  if (linesCleared > 0) {
+    state.combo++;
+    state.comboGrace = COMBO_GRACE;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    state.lines += linesCleared;
+
+    const lineBase = (linesCleared * (linesCleared + 1) / 2) * 10;
+    const linePts = lineBase * state.combo;
+    gain += linePts;
+
+    for (const r of fullRows) {
+      for (let c = 0; c < state.size; c++) clearingSet.add(r * state.size + c);
+    }
+    for (const c of fullCols) {
+      for (let r = 0; r < state.size; r++) clearingSet.add(r * state.size + c);
+    }
+    // Check if board will be completely empty after clearing
+    let remaining = 0;
+    for (let r = 0; r < state.size; r++) {
+      for (let c = 0; c < state.size; c++) {
+        if (state.board[r][c] !== -1 && !clearingSet.has(r * state.size + c)) remaining++;
+      }
+    }
+    const allCleared = remaining === 0;
+    if (allCleared) {
+      gain += 300;
+      soundAllClear();
+      flashBanner(t('allClear', { pts: gain }));
+    } else {
+      soundClear(linesCleared, state.combo);
+      flashBanner(state.combo > 1
+        ? t('comboGain', { pts: gain, combo: state.combo })
+        : t('lineGain', { pts: gain }));
+    }
+  } else {
+    soundPlace();
+    if (state.combo > 0) {
+      state.comboGrace--;
+      if (state.comboGrace <= 0) {
+        state.combo = 0;
+        state.comboGrace = 0;
+      }
+    }
+  }
+
+  state.score += gain;
+  if (state.score > state.best) {
+    state.best = state.score;
+    state.newBestHit = true;
+  }
+
+  // Clear immediately in state so rapid placements never desync board state
+  const animBoard = linesCleared > 0 ? cloneBoard(state.board) : null;
+  for (const idx of clearingSet) {
+    state.board[Math.floor(idx / state.size)][idx % state.size] = -1;
+  }
+
+  if (state.tray.every(p => p === null)) {
+    state.tray = drawFairTray(state.board, state.size);
+  }
+
+  state.gameOver = checkGameOver();
+  if (state.gameOver) soundGameOver();
+
+  selectedSlot = -1;
+  hoverAnchor = null;
+  cursorAnchor = null;
+  cancelNewConfirm();
+  saveGame();
+
+  if (linesCleared > 0 && animBoard && cellEls.length === state.size * state.size) {
+    clearTimeout(clearAnimTimer);
+    const n = state.size;
+    for (const idx of clearingSet) {
+      const r = Math.floor(idx / n);
+      const c = idx % n;
+      const cell = cellEls[idx];
+      cell.classList.add('filled', 'clearing');
+      cell.style.setProperty('--tile-color', COLORS[animBoard[r][c]]);
+    }
+    renderTray();
+    renderStats();
+    clearPreviewClasses();
+    clearAnimTimer = setTimeout(() => {
+      renderBoard(placedSet, null);
+    }, 260);
+  } else {
+    renderAll(placedSet, null);
+  }
+  return true;
+}
+
+function undoMove() {
+  if (!state.history.length) return;
+  clearTimeout(clearAnimTimer);
+  const prev = state.history.pop();
+  state.board = prev.board;
+  state.tray = prev.tray;
+  state.score = prev.score;
+  state.lines = prev.lines;
+  state.combo = prev.combo;
+  state.comboGrace = prev.comboGrace;
+  state.maxCombo = prev.maxCombo;
+  state.moveCount = prev.moveCount;
+  state.gameOver = prev.gameOver;
+  state.newBestHit = prev.newBestHit;
+  selectedSlot = -1;
+  hoverAnchor = null;
+  cursorAnchor = null;
+  cancelNewConfirm();
+  saveGame();
+  renderAll();
+  showToast(t('undone'));
+}
+
+function cancelNewConfirm() {
+  if (!confirmingNew) return;
+  confirmingNew = false;
+  clearTimeout(newConfirmTimer);
+  const btn = el('newBtn');
+  btn.classList.remove('confirming');
+  btn.textContent = t('newGame');
+}
+
+function startNewGame(force = false) {
+  if (!force && hasActiveGame() && !confirmingNew) {
+    confirmingNew = true;
+    const btn = el('newBtn');
+    btn.classList.add('confirming');
+    btn.textContent = t('confirmNew');
+    clearTimeout(newConfirmTimer);
+    newConfirmTimer = setTimeout(cancelNewConfirm, 3500);
+    return;
+  }
+  cancelNewConfirm();
+  clearTimeout(clearAnimTimer);
+  const previous = makeSnapshot(state);
+  const hadProgress = state.moveCount > 0;
+  const best = state.best;
+  state = makeFreshState(state.size, best);
+  selectedSlot = -1;
+  hoverAnchor = null;
+  cursorAnchor = null;
+  statusBannerEl.textContent = '';
+  saveGame();
+  renderAll();
+  if (hadProgress) {
+    showToast(t('newStarted'), {
+      durationMs: 4200,
+      onUndo: () => {
+        Object.assign(state, previous, { best: Math.max(state.best, best) });
+        saveGame();
+        renderAll();
+      }
+    });
+  } else {
+    showToast(t('newStarted'));
+  }
+}
+
+function switchBoardSize(nextSize) {
+  if (nextSize !== 8 && nextSize !== 10) return;
+  if (state.size === nextSize) return;
+  cancelNewConfirm();
+  clearTimeout(clearAnimTimer);
+  saveGame();
+  prefs.size = nextSize;
+  savePrefs();
+  state = loadState(nextSize);
+  selectedSlot = -1;
+  hoverAnchor = null;
+  cursorAnchor = null;
+  statusBannerEl.textContent = '';
+  buildBoardDom();
+  renderAll();
+  showToast(t('switchedSize', { size: nextSize + '×' + nextSize }));
+}
+
+function anchorFromPointer(clientX, clientY, piece, pointerType) {
+  const rect = boardEl.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const liftY = pointerType === 'touch' ? clientY - TOUCH_LIFT_PX : clientY;
+  const cellW = rect.width / state.size;
+  const cellH = rect.height / state.size;
+  const { rows, cols } = pieceBounds(piece.cells);
+  const colF = (clientX - rect.left) / cellW - cols / 2;
+  const rowF = (liftY - rect.top) / cellH - rows / 2;
+  const r = Math.round(rowF);
+  const c = Math.round(colF);
+  if (r < -2 || c < -2 || r >= state.size + 1 || c >= state.size + 1) return null;
+  return { r, c };
+}
+
+function cellCoordFromEvent(e) {
+  const target = e.target.closest('.cell');
+  if (!target) return null;
+  return { r: Number(target.dataset.r), c: Number(target.dataset.c) };
+}
+
+function startDrag(slotIdx, e) {
+  if (state.gameOver || !state.tray[slotIdx] || e.button > 0) return;
+  const piece = state.tray[slotIdx];
+  dragging = {
+    slot: slotIdx,
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+    pointerType: e.pointerType || 'mouse',
+    anchor: null
+  };
+  try { slotEls[slotIdx].setPointerCapture(e.pointerId); } catch {}
+}
+
+function moveDrag(e) {
+  if (!dragging || e.pointerId !== dragging.pointerId) return;
+  const dx = e.clientX - dragging.startX;
+  const dy = e.clientY - dragging.startY;
+  if (!dragging.moved && Math.hypot(dx, dy) > 8) {
+    dragging.moved = true;
+    const piece = state.tray[dragging.slot];
+    const rect = boardEl.getBoundingClientRect();
+    const cellSize = Math.max(18, Math.floor((rect.width - (state.size - 1) * 3) / state.size));
+    dragLayerEl.replaceChildren(buildPieceGrid(piece, cellSize));
+    dragLayerEl.hidden = false;
+    slotEls[dragging.slot].classList.add('dragging-source');
+  }
+  if (!dragging.moved) return;
+  const liftY = dragging.pointerType === 'touch' ? e.clientY - TOUCH_LIFT_PX : e.clientY;
+  dragLayerEl.style.left = e.clientX + 'px';
+  dragLayerEl.style.top = liftY + 'px';
+  const piece = state.tray[dragging.slot];
+  dragging.anchor = anchorFromPointer(e.clientX, e.clientY, piece, dragging.pointerType);
+  renderPreview(dragging.slot, dragging.anchor);
+}
+
+function endDrag(e, cancelled = false) {
+  if (!dragging || (e && e.pointerId !== dragging.pointerId)) return;
+  const d = dragging;
+  dragging = null;
+  dragLayerEl.hidden = true;
+  dragLayerEl.replaceChildren();
+  slotEls[d.slot].classList.remove('dragging-source');
+  clearPreviewClasses();
+
+  if (d.moved) {
+    suppressSlotClick = true;
+    setTimeout(() => { suppressSlotClick = false; }, 120);
+    if (!cancelled && d.anchor) {
+      placePiece(d.slot, d.anchor.r, d.anchor.c);
+    } else {
+      renderTray();
+    }
+  }
+}
+
+for (let i = 0; i < 3; i++) {
+  slotEls[i].addEventListener('pointerdown', e => startDrag(i, e));
+  slotEls[i].addEventListener('pointermove', moveDrag);
+  slotEls[i].addEventListener('pointerup', e => endDrag(e, false));
+  slotEls[i].addEventListener('pointercancel', e => endDrag(e, true));
+  slotEls[i].addEventListener('click', () => {
+    if (suppressSlotClick) return;
+    if (state.gameOver || !state.tray[i]) return;
+    selectedSlot = selectedSlot === i ? -1 : i;
+    hoverAnchor = null;
+    cursorAnchor = selectedSlot >= 0 ? { r: Math.floor(state.size / 2) - 1, c: Math.floor(state.size / 2) - 1 } : null;
+    renderTray();
+    if (selectedSlot >= 0) renderPreview(selectedSlot, cursorAnchor);
+    else clearPreviewClasses();
+  });
+}
+
+boardEl.addEventListener('pointermove', e => {
+  if (dragging || selectedSlot < 0 || e.pointerType === 'touch') return;
+  const coord = cellCoordFromEvent(e);
+  if (!coord) return;
+  hoverAnchor = coord;
+  cursorAnchor = null;
+  renderPreview(selectedSlot, hoverAnchor);
+});
+
+boardEl.addEventListener('pointerleave', () => {
+  if (dragging || selectedSlot < 0) return;
+  hoverAnchor = null;
+  if (cursorAnchor) renderPreview(selectedSlot, cursorAnchor);
+  else clearPreviewClasses();
+});
+
+boardEl.addEventListener('click', e => {
+  if (selectedSlot < 0 || state.gameOver) return;
+  const coord = cellCoordFromEvent(e);
+  if (!coord) return;
+  placePiece(selectedSlot, coord.r, coord.c);
+});
+
+async function shareScore() {
+  const modeLabel = state.size + '×' + state.size;
+  const appName = t('appTitle');
+  const lines = [
+    `${appName} · ${modeLabel}`,
+    `${t('score')}: ${state.score.toLocaleString()} · ${t('best')}: ${state.best.toLocaleString()}`,
+    `${t('lines')}: ${state.lines} · ${t('maxCombo')}: ×${Math.max(1, state.maxCombo)}`
+  ];
+  const url = location.protocol === 'https:' ? location.origin + location.pathname : '';
+  const fullText = url ? lines.join('\n') + '\n' + url : lines.join('\n');
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: appName, text: fullText });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(fullText);
+      showToast(t('copied'));
+      return;
+    } catch {}
+  }
+  showToast(t('shareFailed'));
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = prefs.theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', prefs.theme === 'dark' ? '#1e1d1a' : '#f5f2ea');
+}
+
+function renderPrefToggles() {
+  const soundBtn = el('soundToggle');
+  soundBtn.setAttribute('aria-pressed', prefs.sound ? 'true' : 'false');
+  soundBtn.textContent = prefs.sound ? t('on') : t('off');
+
+  const themeBtn = el('themeToggle');
+  const isDark = prefs.theme === 'dark';
+  themeBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+  themeBtn.textContent = isDark ? t('dark') : t('light');
+
+  const previewBtn = el('previewToggle');
+  previewBtn.setAttribute('aria-pressed', prefs.preview ? 'true' : 'false');
+  previewBtn.textContent = prefs.preview ? t('on') : t('off');
+}
+
+function translate() {
+  const code = currentLang();
+  const dict = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appTitle || 'Block Puzzle';
+  el('appTitle').textContent = dict.appTitle || 'Block Puzzle';
+  el('version').textContent = RELEASE + ' · Beta';
+  languageEl.options[0].textContent = dict.auto;
+  languageEl.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', dict[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (dict[key]) node.textContent = dict[key];
+  }
+  if (confirmingNew) el('newBtn').textContent = dict.confirmNew;
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: APP_SLUG, v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  renderPrefToggles();
+  if (state) renderAll();
+}
+
+el('undoBtn').onclick = undoMove;
+el('sizeBtn').onclick = () => switchBoardSize(state.size === 8 ? 10 : 8);
+el('sizeOpt8').onclick = () => switchBoardSize(8);
+el('sizeOpt10').onclick = () => switchBoardSize(10);
+el('shareBtn').onclick = shareScore;
+el('overShare').onclick = shareScore;
+el('newBtn').onclick = () => startNewGame(false);
+el('playAgain').onclick = () => startNewGame(true);
+
+el('soundToggle').onclick = () => {
+  prefs.sound = !prefs.sound;
+  savePrefs();
+  renderPrefToggles();
+  if (prefs.sound) soundPlace();
+};
+el('themeToggle').onclick = () => {
+  prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+  savePrefs();
+  applyTheme();
+  renderPrefToggles();
+};
+el('previewToggle').onclick = () => {
+  prefs.preview = !prefs.preview;
+  savePrefs();
+  renderPrefToggles();
+  if (selectedSlot >= 0) renderPreview(selectedSlot, hoverAnchor || cursorAnchor);
+};
+
+el('help').onclick = () => dialog.showModal();
+
+languageEl.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) languageEl.add(new Option(text.name, code));
+languageEl.onchange = () => {
+  choice = matchLanguage(languageEl.value);
+  try {
+    if (choice) localStorage.setItem(STORE_LANG, choice);
+    else localStorage.removeItem(STORE_LANG);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+window.addEventListener('resize', () => { if (state) renderTray(); });
+
+document.addEventListener('keydown', e => {
+  const tag = e.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === '?' && !dialog.open) {
+    e.preventDefault();
+    dialog.showModal();
+    return;
+  }
+  if (dialog.open) return;
+  if (e.key === 'Escape') {
+    cancelNewConfirm();
+    selectedSlot = -1;
+    cursorAnchor = null;
+    hoverAnchor = null;
+    renderTray();
+    clearPreviewClasses();
+    return;
+  }
+  if ((e.key === 'z' || e.key === 'Z') && !e.altKey) {
+    if (e.ctrlKey || e.metaKey || (!e.shiftKey && !e.ctrlKey && !e.metaKey)) {
+      e.preventDefault();
+      undoMove();
+    }
+    return;
+  }
+  if (e.key === '1' || e.key === '2' || e.key === '3') {
+    const idx = Number(e.key) - 1;
+    if (state.tray[idx] && !state.gameOver) {
+      selectedSlot = idx;
+      hoverAnchor = null;
+      if (!cursorAnchor) cursorAnchor = { r: Math.floor(state.size / 2) - 1, c: Math.floor(state.size / 2) - 1 };
+      renderTray();
+      renderPreview(selectedSlot, cursorAnchor);
+    }
+    return;
+  }
+  if (selectedSlot >= 0 && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.classList.contains('tray-slot')) {
+      document.activeElement.blur();
+    }
+    const cur = cursorAnchor || hoverAnchor || { r: 0, c: 0 };
+    const nr = cur.r + (e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0);
+    const nc = cur.c + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    cursorAnchor = {
+      r: Math.max(0, Math.min(state.size - 1, nr)),
+      c: Math.max(0, Math.min(state.size - 1, nc))
+    };
+    hoverAnchor = null;
+    renderPreview(selectedSlot, cursorAnchor);
+    return;
+  }
+  if (selectedSlot >= 0 && (e.key === 'Enter' || e.key === ' ') && tag !== 'BUTTON') {
+    e.preventDefault();
+    const target = cursorAnchor || hoverAnchor;
+    if (target) placePiece(selectedSlot, target.r, target.c);
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast(t('errorNotice'), { durationMs: 3200 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast(t('errorNotice'), { durationMs: 3200 });
+});
+
+applyTheme();
+state = loadState(prefs.size);
+buildBoardDom();
+translate();
+</script>
+</body>
+</html>

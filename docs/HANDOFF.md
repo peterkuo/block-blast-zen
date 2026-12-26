@@ -67,3 +67,11 @@
 - **下一步**：
   1. 由常駐「GH 發布員」建立 `peterkuo/block-blast-zen`、推送 `main`、啟用 Pages、核對正式站與 GoatCounter 請求，並投遞 `directory-queue`。
   2. 後續若規劃移除 `Beta` 轉正，先執行 5 角色黑盒假人驗貨（Persona QA）並依回饋微調手感與視覺細節。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T11:43:53.933Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/block-blast-zen（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/block-blast-zen/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs block-blast-zen --sync --queue` 投遞至 `webApps` 待合批收錄。

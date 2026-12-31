@@ -67,7 +67,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Switched to {size}",
     "pieceLabel": "Piece {n}",
-    "errorNotice": "Something went wrong. Tap Undo or start a new game."
+    "errorNotice": "Something went wrong. Tap Undo or start a new game.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -135,7 +136,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "已切換至 {size}",
     "pieceLabel": "方塊 {n}",
-    "errorNotice": "發生未預期錯誤，可按復原或開新局。"
+    "errorNotice": "發生未預期錯誤，可按復原或開新局。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -203,7 +205,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "已切换至 {size}",
     "pieceLabel": "方块 {n}",
-    "errorNotice": "发生错误，可点击撤销或开始新局。"
+    "errorNotice": "发生错误，可点击撤销或开始新局。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -271,7 +274,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "{size} に切替",
     "pieceLabel": "ブロック {n}",
-    "errorNotice": "エラーが発生しました。戻すか新規開始してください。"
+    "errorNotice": "エラーが発生しました。戻すか新規開始してください。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -339,7 +343,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "{size} 보드로 전환",
     "pieceLabel": "블록 {n}",
-    "errorNotice": "오류가 발생했습니다. 되돌리거나 새 게임을 시작하세요."
+    "errorNotice": "오류가 발생했습니다. 되돌리거나 새 게임을 시작하세요.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -407,7 +412,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Cambiado a {size}",
     "pieceLabel": "Pieza {n}",
-    "errorNotice": "Algo salió mal. Deshaz o inicia una nueva partida."
+    "errorNotice": "Algo salió mal. Deshaz o inicia una nueva partida.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -475,7 +481,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Mudou para {size}",
     "pieceLabel": "Peça {n}",
-    "errorNotice": "Algo deu errado. Desfaça ou inicie um novo jogo."
+    "errorNotice": "Algo deu errado. Desfaça ou inicie um novo jogo.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -543,7 +550,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Passé en {size}",
     "pieceLabel": "Pièce {n}",
-    "errorNotice": "Une erreur est survenue. Annulez ou recommencez."
+    "errorNotice": "Une erreur est survenue. Annulez ou recommencez.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -611,7 +619,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Gewechselt zu {size}",
     "pieceLabel": "Teil {n}",
-    "errorNotice": "Ein Fehler ist aufgetreten. Zurücknehmen oder neu starten."
+    "errorNotice": "Ein Fehler ist aufgetreten. Zurücknehmen oder neu starten.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -679,7 +688,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Passato a {size}",
     "pieceLabel": "Pezzo {n}",
-    "errorNotice": "Errore imprevisto. Annulla o avvia una nuova partita."
+    "errorNotice": "Errore imprevisto. Annulla o avvia una nuova partita.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -747,7 +757,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Поле {size}",
     "pieceLabel": "Фигура {n}",
-    "errorNotice": "Ошибка. Отмените ход или начните заново."
+    "errorNotice": "Ошибка. Отмените ход или начните заново.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -815,7 +826,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "{size} seçildi",
     "pieceLabel": "Parça {n}",
-    "errorNotice": "Hata oluştu. Geri alın veya yeni oyun başlatın."
+    "errorNotice": "Hata oluştu. Geri alın veya yeni oyun başlatın.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -883,7 +895,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "تم التبديل إلى {size}",
     "pieceLabel": "قطعة {n}",
-    "errorNotice": "حدث خطأ. تراجع أو ابدأ لعبة جديدة."
+    "errorNotice": "حدث خطأ. تراجع أو ابدأ لعبة جديدة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -951,7 +964,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "{size} पर बदला गया",
     "pieceLabel": "ब्लॉक {n}",
-    "errorNotice": "कुछ गलत हुआ। पूर्ववत करें या नया खेल शुरू करें।"
+    "errorNotice": "कुछ गलत हुआ। पूर्ववत करें या नया खेल शुरू करें।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1019,7 +1033,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "{size}-এ বদলানো হয়েছে",
     "pieceLabel": "ব্লক {n}",
-    "errorNotice": "সমস্যা হয়েছে। পূর্বাবস্থায় ফিরুন বা নতুন শুরু করুন।"
+    "errorNotice": "সমস্যা হয়েছে। পূর্বাবস্থায় ফিরুন বা নতুন শুরু করুন।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1087,7 +1102,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Beralih ke {size}",
     "pieceLabel": "Balok {n}",
-    "errorNotice": "Terjadi kesalahan. Urungkan atau mulai permainan baru."
+    "errorNotice": "Terjadi kesalahan. Urungkan atau mulai permainan baru.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1155,7 +1171,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "Đã chuyển sang {size}",
     "pieceLabel": "Khối {n}",
-    "errorNotice": "Đã xảy ra lỗi. Hoàn tác hoặc chơi ván mới."
+    "errorNotice": "Đã xảy ra lỗi. Hoàn tác hoặc chơi ván mới.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1223,7 +1240,8 @@ const messages = {
     "comboGain": "+{pts} · ×{combo}",
     "switchedSize": "เปลี่ยนเป็น {size}",
     "pieceLabel": "บล็อก {n}",
-    "errorNotice": "เกิดข้อผิดพลาด กรุณาย้อนกลับหรือเริ่มเกมใหม่"
+    "errorNotice": "เกิดข้อผิดพลาด กรุณาย้อนกลับหรือเริ่มเกมใหม่",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
